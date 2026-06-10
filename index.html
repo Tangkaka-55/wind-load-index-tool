@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>风电机组规划级载荷推导小工具</title>
+  <style>
+    :root{
+      --blue:#0b2341;
+      --line:#b8c7d6;
+      --bg:#f7fafc;
+      --card:#ffffff;
+      --text:#172033;
+      --muted:#5f6b7a;
+      --warn:#9a5b00;
+      --bad:#9b1c1c;
+      --good:#0f6b4f;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:"Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      color:var(--text);
+      background:var(--bg);
+    }
+    header{
+      background:linear-gradient(120deg, var(--blue), #17385f);
+      color:#fff;
+      padding:26px 36px;
+    }
+    header h1{
+      margin:0 0 8px 0;
+      font-size:28px;
+      letter-spacing:.5px;
+    }
+    header p{
+      margin:0;
+      color:#d8e3ed;
+      font-size:14px;
+      line-height:1.6;
+    }
+    main{
+      padding:24px 36px 40px;
+      max-width:1500px;
+      margin:0 auto;
+    }
+    .notice{
+      background:#fff7e6;
+      border:1px solid #f0d18a;
+      border-left:5px solid #d28b00;
+      padding:14px 16px;
+      border-radius:10px;
+      font-size:14px;
+      line-height:1.7;
+      margin-bottom:20px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:20px;
+      align-items:start;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid #d8e1ea;
+      border-radius:14px;
+      box-shadow:0 3px 12px rgba(11,35,65,.06);
+      padding:18px;
+    }
+    .card h2{
+      margin:0 0 14px;
+      font-size:18px;
+      color:var(--blue);
+      border-bottom:1px solid var(--line);
+      padding-bottom:10px;
+    }
+    .form-row{
+      margin-bottom:12px;
+    }
+    label{
+      display:block;
+      font-size:13px;
+      color:#263448;
+      margin-bottom:6px;
+      font-weight:600;
+    }
+    input, select{
+      width:100%;
+      border:1px solid #c9d5df;
+      border-radius:8px;
+      padding:9px 10px;
+      font-size:14px;
+      background:#fff;
+      color:var(--text);
+    }
+    input:focus, select:focus{
+      outline:none;
+      border-color:#2f5f91;
+      box-shadow:0 0 0 3px rgba(47,95,145,.12);
+    }
+    .two{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    button{
+      border:none;
+      background:var(--blue);
+      color:#fff;
+      padding:10px 14px;
+      border-radius:9px;
+      cursor:pointer;
+      font-size:14px;
+      font-weight:700;
+    }
+    button.secondary{
+      background:#e9eef4;
+      color:var(--blue);
+    }
+    button.danger{
+      background:#8a1c1c;
+    }
+    button:hover{filter:brightness(1.05)}
+    .btns{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:12px;
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+      background:#fff;
+      overflow:hidden;
+      border-radius:10px;
+    }
+    th,td{
+      border:1px solid #d9e1e8;
+      padding:9px 8px;
+      text-align:center;
+      vertical-align:middle;
+    }
+    th{
+      background:#edf3f8;
+      color:var(--blue);
+      font-weight:700;
+    }
+    td input{
+      border:1px solid #d1dbe4;
+      padding:7px;
+      border-radius:6px;
+      text-align:center;
+      min-width:76px;
+    }
+    .tag{
+      display:inline-block;
+      padding:3px 8px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+    }
+    .tag.good{background:#e8f4ef;color:var(--good)}
+    .tag.mid{background:#fff4df;color:var(--warn)}
+    .tag.bad{background:#fdecec;color:var(--bad)}
+    .metrics{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:12px;
+      margin-bottom:16px;
+    }
+    .metric{
+      border:1px solid #d7e1ea;
+      border-radius:12px;
+      padding:13px;
+      background:#fbfdff;
+    }
+    .metric .name{
+      color:var(--muted);
+      font-size:12px;
+      margin-bottom:5px;
+    }
+    .metric .value{
+      font-size:22px;
+      color:var(--blue);
+      font-weight:800;
+    }
+    .metric .sub{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:4px;
+    }
+    .formula{
+      background:#f4f7fa;
+      border:1px dashed #b7c5d3;
+      border-radius:10px;
+      padding:14px 16px;
+      line-height:1.8;
+      font-size:14px;
+      color:#223049;
+      margin-top:14px;
+    }
+    .formula code{
+      background:#e6edf4;
+      padding:2px 5px;
+      border-radius:5px;
+    }
+    .small{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.6;
+    }
+    .right-stack{
+      display:flex;
+      flex-direction:column;
+      gap:20px;
+    }
+    .chart-wrap{
+      width:100%;
+      overflow-x:auto;
+    }
+    canvas{
+      background:#fff;
+      border:1px solid #d9e1e8;
+      border-radius:12px;
+      width:100%;
+      height:310px;
+    }
+    .footer-note{
+      margin-top:22px;
+      color:#6d7886;
+      font-size:12px;
+      line-height:1.7;
+    }
+    @media(max-width:1000px){
+      .grid{grid-template-columns:1fr}
+      .metrics{grid-template-columns:1fr 1fr}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>风电机组规划级载荷推导小工具</h1>
+  <p>用于产品规划早期的相对载荷风险估算：输入基准机型和候选机型，自动推导扫风面积指数、叶根弯矩指数、推力指数、传动链扭矩指数、塔架风剪切修正与综合风险等级。</p>
+</header>
+
+<main>
+  <div class="notice">
+    <b>使用边界：</b>本工具不是 Bladed / HAWC2 / OpenFAST 等正式气弹载荷仿真工具，只适用于产品规划早期的路径初筛。
+    输出结果是“相对指数”，不是叶根弯矩、塔底弯矩、主轴扭矩等真实设计载荷值。
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. 基准机型输入</h2>
+      <div class="form-row">
+        <label>基准机型名称</label>
+        <input id="baseName" value="EN206-8.35" />
+      </div>
+      <div class="two">
+        <div class="form-row">
+          <label>基准叶轮直径 D₀ / m</label>
+          <input id="baseD" type="number" step="0.1" value="206" />
+        </div>
+        <div class="form-row">
+          <label>基准额定功率 P₀ / MW</label>
+          <input id="baseP" type="number" step="0.01" value="8.35" />
+        </div>
+      </div>
+      <div class="two">
+        <div class="form-row">
+          <label>基准V50 / m/s</label>
+          <input id="baseV50" type="number" step="0.1" value="52" />
+        </div>
+        <div class="form-row">
+          <label>基准塔高 h₀ / m</label>
+          <input id="baseH" type="number" step="1" value="150" />
+        </div>
+      </div>
+      <div class="two">
+        <div class="form-row">
+          <label>基准额定转速 n₀ / rpm（可选）</label>
+          <input id="baseN" type="number" step="0.01" placeholder="不填则按功率比估算" />
+        </div>
+        <div class="form-row">
+          <label>风剪切指数 α</label>
+          <input id="alpha" type="number" step="0.01" value="0.18" />
+        </div>
+      </div>
+
+      <h2 style="margin-top:20px;">2. 修正参数</h2>
+      <div class="two">
+        <div class="form-row">
+          <label>推力系数修正 KCT</label>
+          <input id="kct" type="number" step="0.01" value="1.00" />
+        </div>
+        <div class="form-row">
+          <label>控制降载修正 Kctrl</label>
+          <input id="kctrl" type="number" step="0.01" value="1.00" />
+        </div>
+      </div>
+      <div class="small">
+        说明：若候选机型有更优LAC降载或更低CT，可将 Kctrl / KCT 设为小于1；若控制策略更激进或CT更高，可设为大于1。
+      </div>
+
+      <div class="btns">
+        <button onclick="calculate()">重新计算</button>
+        <button class="secondary" onclick="addRow()">新增候选机型</button>
+        <button class="secondary" onclick="exportCSV()">导出CSV</button>
+        <button class="danger" onclick="resetRows()">恢复示例</button>
+      </div>
+
+      <div class="formula">
+        <b>核心公式：</b><br>
+        扫风面积：<code>A = πD²/4</code><br>
+        扫风面积指数：<code>(D/D₀)²</code><br>
+        叶根弯矩指数：<code>(D/D₀)³ × (V50/V50₀)² × KCT × Kctrl</code><br>
+        推力/塔架载荷指数：<code>(D/D₀)² × (V50/V50₀)² × KCT × Kctrl × Kh</code><br>
+        传动链扭矩指数：<code>(P/P₀)/(n/n₀)</code>，未输入转速时简化为 <code>P/P₀</code><br>
+        风剪切修正：<code>Kh = (h/h₀)^(2α)</code>
+      </div>
+    </section>
+
+    <div class="right-stack">
+      <section class="card">
+        <h2>3. 候选机型输入表</h2>
+        <div style="overflow:auto;">
+          <table id="inputTable">
+            <thead>
+              <tr>
+                <th>机型</th>
+                <th>叶轮D/m</th>
+                <th>功率P/MW</th>
+                <th>V50/m/s</th>
+                <th>塔高h/m</th>
+                <th>转速n/rpm</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. 计算结果</h2>
+        <div class="metrics">
+          <div class="metric"><div class="name">推荐优先判断</div><div id="bestName" class="value">-</div><div class="sub">综合风险最低且容量不弱</div></div>
+          <div class="metric"><div class="name">最高叶根风险</div><div id="maxBlade" class="value">-</div><div class="sub">叶根弯矩指数</div></div>
+          <div class="metric"><div class="name">最高传动链风险</div><div id="maxTorque" class="value">-</div><div class="sub">扭矩指数</div></div>
+          <div class="metric"><div class="name">基准扫风面积</div><div id="baseArea" class="value">-</div><div class="sub">㎡</div></div>
+        </div>
+        <div style="overflow:auto;">
+          <table id="resultTable">
+            <thead>
+              <tr>
+                <th>机型</th>
+                <th>扫风面积㎡</th>
+                <th>比功率W/㎡</th>
+                <th>面积指数</th>
+                <th>推力/塔架指数</th>
+                <th>叶根弯矩指数</th>
+                <th>扭矩指数</th>
+                <th>综合风险指数</th>
+                <th>风险等级</th>
+                <th>解释</th>
+              </tr>
+            </thead>
+            <tbody id="results"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>5. 指数对比图</h2>
+        <div class="chart-wrap"><canvas id="chart" width="1100" height="340"></canvas></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    备注：综合风险指数采用规划初筛加权：叶根弯矩35% + 推力/塔架25% + 扭矩25% + 扫风面积15%。实际项目可根据部件瓶颈调整权重。
+    正式产品定型必须用IEC DLC工况完成整机气弹仿真、极限载荷包络、疲劳DEL与关键部件适用性校核。
+  </div>
+</main>
+
+<script>
+const defaultRows = [
+  {name:"GWH204-6.25", D:204, P:6.25, V50:52, H:150, N:""},
+  {name:"GWH210-7.15", D:210, P:7.15, V50:52, H:150, N:""},
+  {name:"GWH220-8.35", D:220, P:8.35, V50:52, H:150, N:""}
+];
+
+function getRows(){
+  return Array.from(document.querySelectorAll("#rows tr")).map(tr => ({
+    name: tr.querySelector(".name").value || "未命名",
+    D: parseFloat(tr.querySelector(".D").value),
+    P: parseFloat(tr.querySelector(".P").value),
+    V50: parseFloat(tr.querySelector(".V50").value),
+    H: parseFloat(tr.querySelector(".H").value),
+    N: parseFloat(tr.querySelector(".N").value)
+  })).filter(r => !isNaN(r.D) && !isNaN(r.P));
+}
+
+function renderRows(rows){
+  const tb = document.getElementById("rows");
+  tb.innerHTML = "";
+  rows.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input class="name" value="${r.name}"></td>
+      <td><input class="D" type="number" step="0.1" value="${r.D}"></td>
+      <td><input class="P" type="number" step="0.01" value="${r.P}"></td>
+      <td><input class="V50" type="number" step="0.1" value="${r.V50}"></td>
+      <td><input class="H" type="number" step="1" value="${r.H}"></td>
+      <td><input class="N" type="number" step="0.01" value="${r.N ?? ""}" placeholder="可选"></td>
+      <td><button class="secondary" onclick="deleteRow(${i})">删除</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+  document.querySelectorAll("#rows input").forEach(inp => inp.addEventListener("input", calculate));
+}
+
+function addRow(){
+  const rows = getRows();
+  rows.push({name:"新候选机型", D:210, P:7.0, V50:52, H:150, N:""});
+  renderRows(rows);
+  calculate();
+}
+
+function deleteRow(i){
+  const rows = getRows();
+  rows.splice(i, 1);
+  renderRows(rows);
+  calculate();
+}
+
+function resetRows(){
+  renderRows(defaultRows);
+  calculate();
+}
+
+function riskTag(x){
+  if(x < 1.05) return ["低", "good"];
+  if(x < 1.18) return ["中", "mid"];
+  return ["高", "bad"];
+}
+
+function fmt(x, digits=3){
+  if(isNaN(x) || !isFinite(x)) return "-";
+  return Number(x).toFixed(digits);
+}
+
+let lastResults = [];
+
+function calculate(){
+  const baseD = parseFloat(document.getElementById("baseD").value);
+  const baseP = parseFloat(document.getElementById("baseP").value);
+  const baseV50 = parseFloat(document.getElementById("baseV50").value);
+  const baseH = parseFloat(document.getElementById("baseH").value);
+  const baseN = parseFloat(document.getElementById("baseN").value);
+  const alpha = parseFloat(document.getElementById("alpha").value);
+  const kct = parseFloat(document.getElementById("kct").value);
+  const kctrl = parseFloat(document.getElementById("kctrl").value);
+
+  const rows = getRows();
+  const baseArea = Math.PI * baseD * baseD / 4;
+  document.getElementById("baseArea").innerText = Math.round(baseArea).toLocaleString();
+
+  const results = rows.map(r => {
+    const area = Math.PI * r.D * r.D / 4;
+    const specificPower = r.P * 1_000_000 / area;
+    const areaIdx = Math.pow(r.D/baseD, 2);
+    const vIdx = Math.pow((r.V50 || baseV50)/baseV50, 2);
+    const hIdx = Math.pow((r.H || baseH)/baseH, 2*alpha);
+    const thrustIdx = areaIdx * vIdx * hIdx * kct * kctrl;
+    const bladeIdx = Math.pow(r.D/baseD, 3) * vIdx * kct * kctrl;
+    let torqueIdx;
+    if(!isNaN(baseN) && baseN > 0 && !isNaN(r.N) && r.N > 0){
+      torqueIdx = (r.P/baseP)/(r.N/baseN);
+    }else{
+      torqueIdx = r.P/baseP;
+    }
+    const combined = bladeIdx*0.35 + thrustIdx*0.25 + torqueIdx*0.25 + areaIdx*0.15;
+    return {...r, area, specificPower, areaIdx, thrustIdx, bladeIdx, torqueIdx, combined};
+  });
+
+  lastResults = results;
+
+  const best = results
+    .filter(r => r.P >= baseP*0.75)
+    .sort((a,b) => a.combined - b.combined)[0] || results.sort((a,b)=>a.combined-b.combined)[0];
+
+  const maxBlade = results.slice().sort((a,b)=>b.bladeIdx-a.bladeIdx)[0];
+  const maxTorque = results.slice().sort((a,b)=>b.torqueIdx-a.torqueIdx)[0];
+
+  document.getElementById("bestName").innerText = best ? best.name : "-";
+  document.getElementById("maxBlade").innerText = maxBlade ? `${maxBlade.name} ${fmt(maxBlade.bladeIdx,2)}` : "-";
+  document.getElementById("maxTorque").innerText = maxTorque ? `${maxTorque.name} ${fmt(maxTorque.torqueIdx,2)}` : "-";
+
+  const tb = document.getElementById("results");
+  tb.innerHTML = "";
+  results.forEach(r => {
+    const [level, cls] = riskTag(r.combined);
+    let explain = "";
+    if(r.bladeIdx >= 1.18) explain = "叶根/轮毂/塔架风险偏高，建议作为储备或专项仿真";
+    else if(r.torqueIdx >= 1.0 && r.bladeIdx > 1.05) explain = "容量与叶轮同步抬升，需重点校核传动链和叶根";
+    else if(r.bladeIdx <= 1.08 && r.torqueIdx < 0.95) explain = "载荷增幅有限，适合优先作为主推衍生路径";
+    else explain = "风险中等，需结合BOM和可售时间进一步判断";
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><b>${r.name}</b></td>
+      <td>${Math.round(r.area).toLocaleString()}</td>
+      <td>${fmt(r.specificPower,0)}</td>
+      <td>${fmt(r.areaIdx)}</td>
+      <td>${fmt(r.thrustIdx)}</td>
+      <td>${fmt(r.bladeIdx)}</td>
+      <td>${fmt(r.torqueIdx)}</td>
+      <td>${fmt(r.combined)}</td>
+      <td><span class="tag ${cls}">${level}</span></td>
+      <td style="text-align:left">${explain}</td>
+    `;
+    tb.appendChild(tr);
+  });
+  drawChart(results);
+}
+
+function drawChart(results){
+  const canvas = document.getElementById("chart");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const w = canvas.width, h = canvas.height;
+  const padL = 70, padR = 30, padT = 30, padB = 70;
+  const chartW = w - padL - padR, chartH = h - padT - padB;
+  const maxVal = Math.max(1.3, ...results.flatMap(r => [r.areaIdx, r.thrustIdx, r.bladeIdx, r.torqueIdx, r.combined])) * 1.12;
+  const groups = results.length;
+  const series = [
+    ["面积", "areaIdx"],
+    ["推力/塔架", "thrustIdx"],
+    ["叶根弯矩", "bladeIdx"],
+    ["扭矩", "torqueIdx"],
+    ["综合", "combined"]
+  ];
+  const groupW = chartW / Math.max(groups,1);
+  const barW = groupW / (series.length + 2);
+
+  ctx.strokeStyle = "#d9e1e8";
+  ctx.fillStyle = "#5f6b7a";
+  ctx.font = "13px Microsoft YaHei, Arial";
+
+  for(let i=0;i<=5;i++){
+    const y = padT + chartH - chartH * i/5;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke();
+    const val = maxVal * i/5;
+    ctx.fillText(val.toFixed(2), 16, y+4);
+  }
+
+  const colors = ["#0b2341","#335d82","#6f8599","#a7b4c1","#111111"];
+  results.forEach((r, gi) => {
+    const x0 = padL + gi*groupW + groupW*0.12;
+    series.forEach((s, si) => {
+      const val = r[s[1]];
+      const bh = chartH * val / maxVal;
+      const x = x0 + si*barW;
+      const y = padT + chartH - bh;
+      ctx.fillStyle = colors[si];
+      ctx.fillRect(x, y, barW*0.82, bh);
+    });
+    ctx.fillStyle = "#172033";
+    ctx.save();
+    ctx.translate(padL + gi*groupW + groupW/2, h-28);
+    ctx.rotate(-0.15);
+    ctx.textAlign = "center";
+    ctx.fillText(r.name, 0, 0);
+    ctx.restore();
+  });
+
+  // legend
+  series.forEach((s, i) => {
+    const x = padL + i*130;
+    const y = 18;
+    ctx.fillStyle = colors[i];
+    ctx.fillRect(x,y,14,10);
+    ctx.fillStyle = "#172033";
+    ctx.fillText(s[0], x+20, y+10);
+  });
+
+  // axis line
+  ctx.strokeStyle = "#0b2341";
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + chartH);
+  ctx.lineTo(w - padR, padT + chartH);
+  ctx.stroke();
+}
+
+function exportCSV(){
+  if(!lastResults.length) calculate();
+  const headers = ["机型","叶轮D(m)","功率P(MW)","V50(m/s)","塔高(m)","扫风面积(m2)","比功率(W/m2)","面积指数","推力塔架指数","叶根弯矩指数","扭矩指数","综合风险指数"];
+  const lines = [headers.join(",")].concat(lastResults.map(r => [
+    r.name,r.D,r.P,r.V50,r.H,Math.round(r.area),r.specificPower.toFixed(0),
+    r.areaIdx.toFixed(4),r.thrustIdx.toFixed(4),r.bladeIdx.toFixed(4),r.torqueIdx.toFixed(4),r.combined.toFixed(4)
+  ].join(",")));
+  const blob = new Blob(["\ufeff" + lines.join("\n")], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "风电机组规划级载荷推导结果.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+renderRows(defaultRows);
+calculate();
+</script>
+</body>
+</html>
